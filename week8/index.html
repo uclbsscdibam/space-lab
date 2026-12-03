@@ -319,7 +319,15 @@ const calc = v => { const s = String(v==null?'':v).replace(/[£,\s]/g,'').replac
   if (!/\d/.test(s) || !/^[\d.+\-*\/()]+$/.test(s)) return NaN;
   try { const n = Function('"use strict";return (' + s + ')')(); return typeof n === 'number' && isFinite(n) ? n : NaN; } catch (e) { return NaN; } };
 const isSum = v => /^\s*=|\d\s*[+\-*\/x×X÷^]\s*[\d(£]/.test(String(v==null?'':v));
-const tidy = n => String(Math.round(n * 1e6) / 1e6);
+const commas = v => { const m = String(v).match(/^(-?)([\d,]*)(\.\d*)?$/); if (!m) return v;
+  const i = m[2].replace(/,/g,''); return m[1] + (i ? i.replace(/^0+(?=\d)/,'').replace(/\B(?=(\d{3})+(?!\d))/g, ',') : (m[3] ? '0' : '')) + (m[3] || ''); };
+const tidy = n => commas(String(Math.round(n * 1e6) / 1e6));
+// adds the thousands commas while typing a plain number, keeping the cursor in place
+function autoCommas(el){ const v = el.value; if (!/^-?[\d,]*\.?\d*$/.test(v) || !/\d/.test(v)) return;
+  const pos = el.selectionStart == null ? v.length : el.selectionStart, keep = v.slice(0, pos).replace(/,/g,'').length;
+  const f = commas(v); if (f === v) return; el.value = f;
+  let n = 0, p = 0; while (p < f.length && n < keep) { if (f[p] !== ',') n++; p++; }
+  try { el.setSelectionRange(p, p); } catch (e) {} }
 const num = v => { const c = calc(v); if (isFinite(c)) return c; const n = parseFloat(String(v==null?'':v).replace(/[£,\s]/g,'')); return isFinite(n) ? n : NaN; };
 const close = (v, e, tol=0.01) => isFinite(v) && (Math.abs(v-e) <= Math.max(1, Math.abs(e)*tol));
 const closeDF = (v, e) => isFinite(v) && Math.abs(v-e) <= 0.0006;
@@ -361,9 +369,9 @@ function tables(){
 function bindInputs(){
   document.querySelectorAll('input[data-k]').forEach(el=>{
     if (el.dataset.bound) return; el.dataset.bound = 1;
-    el.value = D.a[el.dataset.k] || '';
-    el.addEventListener('input', ()=>{ D.a[el.dataset.k] = el.value; const f = el.closest('.fld'); f.classList.remove('ok','bad'); f.querySelector('.mk').textContent = ''; save(); live(); });
-    el.addEventListener('change', ()=>{ if (!isSum(el.value)) return; const n = calc(el.value); if (!isFinite(n)) return; el.value = D.a[el.dataset.k] = tidy(n); save(); live(); });
+    el.value = D.a[el.dataset.k] ? commas(D.a[el.dataset.k]) : '';
+    el.addEventListener('input', ()=>{ autoCommas(el); D.a[el.dataset.k] = el.value; const f = el.closest('.fld'); f.classList.remove('ok','bad'); f.querySelector('.mk').textContent = ''; save(); live(); });
+    el.addEventListener('change', ()=>{ if (!isSum(el.value)) { const f = commas(el.value); if (f !== el.value) { el.value = D.a[el.dataset.k] = f; save(); } return; } const n = calc(el.value); if (!isFinite(n)) return; el.value = D.a[el.dataset.k] = tidy(n); save(); live(); });
     el.addEventListener('keydown', e=>{ if (e.key === 'Enter') el.dispatchEvent(new Event('change')); });
   });
 }
