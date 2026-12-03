@@ -108,6 +108,7 @@ html.locked #lockScreen{display:flex;min-height:100vh;align-items:center;justify
 #lockScreen .when{font-weight:600;font-size:17px;margin-top:14px}
 .primer summary{cursor:pointer;font-size:15px}
 .pgrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.area-v{font:600 16px var(--f-mono);padding:8px 12px;background:var(--soft);border-radius:6px}
 .pbox{background:var(--soft);border-radius:8px;padding:12px 14px;font-size:14px}
 .pbox h3{color:var(--accent);margin-bottom:4px}
 .pbox p{margin:6px 0}
@@ -204,6 +205,7 @@ html.locked #lockScreen{display:flex;min-height:100vh;align-items:center;justify
         <p class="note"><b>Rent</b> is what the landlord charges for the space. <b>Service charge</b> is your share of running the whole building (cleaning, security, lifts, reception). Both are paid every year and quoted per square metre (m²).</p>
     <div class="formula">rent per year = area (m²) × rent (£ per m²) &nbsp;·&nbsp; same for the service charge</div>
     <div class="inrow head"><span></span><span>A · Warehouse</span><span>B · Corner building</span></div>
+    <div class="inrow"><span class="lbl">Floor area (total)<small>from the case table</small></span><div class="area-v" data-area="A"></div><div class="area-v" data-area="B"></div></div>
     <div class="inrow"><span class="lbl">Rent per year</span><div><div class="fld"><span class="pre">£</span><input data-k="rentA" inputmode="text" autocomplete="off"><span class="mk"></span></div></div><div><div class="fld"><span class="pre">£</span><input data-k="rentB" inputmode="text" autocomplete="off"><span class="mk"></span></div></div></div>
     <div class="inrow"><span class="lbl">Service charge per year<small>building running costs paid to the landlord</small></span><div><div class="fld"><span class="pre">£</span><input data-k="scA" inputmode="text" autocomplete="off"><span class="mk"></span></div></div><div><div class="fld"><span class="pre">£</span><input data-k="scB" inputmode="text" autocomplete="off"><span class="mk"></span></div></div></div>
     <button type="button" class="btn pri" data-check="1" style="margin-top:10px">Check step 1</button> <span class="hint" id="c1"></span>
@@ -340,8 +342,8 @@ function tables(){
   const cf = o => { const s = o==='A'?'A':'B', rent = val('rent'+s), sc = val('sc'+s);
     return `<h3 style="margin-top:10px">${OPT[o].name}</h3><table class="ft"><tr><th>Year</th>${[0,1,2,3,4,5].map(t=>`<th class="n">${t}</th>`).join('')}</tr>`
     + row('Fit-out', t => t===0 ? `<td class="inp">${fld('fit'+s)}</td>` : '<td class="n muted">–</td>')
-    + row('Rent', t => t===0 ? '<td class="n muted">–</td>' : t===1 ? `<td class="inp">${fld('y1'+s)}</td>` : `<td class="n">${gbp(rent)}</td>`)
-    + row('Service charge', t => t===0 ? '<td class="n muted">–</td>' : `<td class="n">${gbp(sc)}</td>`)
+    + row('Rent', t => t===0 ? '<td class="n muted">–</td>' : t===1 ? `<td class="inp">${fld('y1'+s)}</td>` : `<td class="n" data-rent="${s}">${gbp(rent)}</td>`)
+    + row('Service charge', t => t===0 ? '<td class="n muted">–</td>' : `<td class="n" data-sc="${s}">${gbp(sc)}</td>`)
     + `<tr class="tot"><td>Total cost</td>${[0,1,2,3,4,5].map(t=>`<td class="n" data-tot="${s}${t}"></td>`).join('')}</tr></table>`; };
   $('#cf2').innerHTML = cf('A') + cf('B');
   $('#cf3').innerHTML = `<table class="ft"><tr><th>Year</th>${[1,2,3,4,5].map(t=>`<th class="n">${t}</th>`).join('')}</tr>
@@ -364,6 +366,9 @@ function totals(s){ const fit = num(D.a['fit'+s]), y1 = num(D.a['y1'+s]), rent =
   return [fit, y1+sc, rent+sc, rent+sc, rent+sc, rent+sc]; }
 function live(){
   ['A','B'].forEach(s=>{ const t = totals(s);
+    document.querySelectorAll(`[data-area="${s}"]`).forEach(c=>{ c.textContent = C && C[s] ? C[s].area + ' m²' : ''; });
+    document.querySelectorAll(`[data-rent="${s}"]`).forEach(c=>{ c.textContent = gbp(num(D.a['rent'+s])); });
+    document.querySelectorAll(`[data-sc="${s}"]`).forEach(c=>{ c.textContent = gbp(num(D.a['sc'+s])); });
     t.forEach((v,i)=>{ const c = document.querySelector(`[data-tot="${s}${i}"]`); if (c) c.textContent = gbp(v); });
     for (let i=1;i<=5;i++){ const c = document.querySelector(`[data-pv="${s}${i}"]`); const d = num(D.a['df'+i]); if (c) c.textContent = isFinite(d) ? gbp(t[i]*d) : '–'; } });
   progress();
