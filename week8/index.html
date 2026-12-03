@@ -91,9 +91,9 @@ table.ft tr.tot td{font-weight:700;border-top:2px solid var(--accent)}
 .cf td.y1 .rf{display:block;font:600 10.5px var(--f-body);color:var(--muted);white-space:normal;line-height:1.2;margin-top:2px}
 .cf td.y1.free{background:var(--warn-bg)}
 .cf td.y1.free .rf{color:#7a5600}
-.cf td.prev{background:#eef2f8;color:#4d6489;font-style:italic}
+.cf td.prev{background:#eef2f8;color:#4d6489}
+.cf td.n.prev{font-style:italic}
 .cf td.prev span:not(.need){color:inherit}
-.cf td.prev span:not(:empty):not(.need)::after{content:"*"}
 .cf td.prevnote{font:600 10.5px var(--f-body);color:#4d6489;text-align:center;line-height:1.25;vertical-align:top;padding-top:6px}
 .cf td.need{color:var(--bad);font:600 11.5px var(--f-body);white-space:normal}
 .cf td.lock{background:var(--bad-bg);color:var(--bad);text-align:center;font:700 15px var(--f-mono);border-left:2px solid #fff}
@@ -248,7 +248,7 @@ html.locked #lockScreen{display:flex;min-height:100vh;align-items:center;justify
     <h2>Step 2 · Five-year cashflow</h2>
     <p class="note"><b>Fit-out</b> is the one-off cost of making the space ready to use, paid before you move in (year 0): CAT A (the basic finished shell), CAT B (your own rooms and finishes), IT and furniture. <b>Rent-free</b> months are offered by the landlord at the start of a lease: no rent is paid for them. Building A needs CAT A because the warehouse is an old, empty shell; B’s landlord has already done it.</p>
     <p class="hint">Fill in the white cells; the rest is filled in from step 1.</p>
-    <div class="formula">Year 0 = CAT A + CAT B + IT + furniture &nbsp;·&nbsp; year-1 rent = rent per year × (12 − rent-free months) ÷ 12</div>
+    <div class="formula">Year 0 = CAT A + CAT B + IT + furniture &nbsp;·&nbsp; year-1 rent = rent per year × (12 − rent-free months) ÷ 12<br>Year 2 = full rent per year + service charge per year (no rent-free any more)</div>
     <div class="cf" id="cf2"></div>
     <button type="button" class="btn pri" data-check="2" style="margin-top:10px">Check step 2</button> <span class="hint" id="c2"></span>
   </section>
@@ -391,10 +391,10 @@ function tables(){
   const cf = o => { const s = o==='A'?'A':'B';
     return `<h3 style="margin-top:10px">${OPT[o].name}</h3><table class="ft">${cols(6)}<tr><th>Year</th>${[0,1,2,3,4,5].map(t=>`<th class="n">${t}</th>`).join('')}</tr>`
     + row('Fit-out', t => t===0 ? `<td class="inp">${fld('fit'+s)}</td>` : t===1 ? '<td class="n muted">–</td>' : t===2 ? '<td class="n muted prev">–</td>' : lock)
-    + row('Rent', t => t===0 ? '<td class="n muted">–</td>' : t===1 ? `<td class="inp">${fld('y1'+s)}</td>` : t===2 ? `<td class="n prev"><span data-rent="${s}"></span></td>` : lock)
-    + row('Service charge', t => t===0 ? '<td class="n muted">–</td>' : t===1 ? `<td class="n" data-sc="${s}"></td>` : t===2 ? `<td class="n prev"><span data-sc="${s}"></span></td>` : lock)
+    + row('Rent', t => t===0 ? '<td class="n muted">–</td>' : t===1 ? `<td class="inp">${fld('y1'+s)}</td>` : t===2 ? `<td class="inp prev">${fld('y2'+s)}</td>` : lock)
+    + row('Service charge', t => t===0 ? '<td class="n muted">–</td>' : t===1 ? `<td class="n" data-sc="${s}"></td>` : t===2 ? `<td class="inp prev">${fld('sc2'+s)}</td>` : lock)
     + `<tr class="tot"><td>Total cost</td>${[0,1,2,3,4,5].map(t=> t===1 ? y1cell(s) : t===2 ? `<td class="n prev"><span data-tot="${s}2"></span></td>` : t<2 ? `<td class="n" data-tot="${s}${t}"></td>` : lock).join('')}</tr>
-    <tr class="s3"><td></td><td></td><td></td><td class="prevnote">* full price, no rent-free<br>preview, not final</td><td colspan="3"><div class="s3note">Years 3–5: find out in Step 3 →</div></td></tr></table>`; };
+    <tr class="s3"><td></td><td></td><td></td><td colspan="4"><div class="s3note">Year 2: full price, no rent-free &nbsp;·&nbsp; Years 3–5: find out in Step 3 →</div></td></tr></table>`; };
   $('#cf2').innerHTML = cf('A') + cf('B');
   const hdr = `<tr><th>Year</th>${[0,1,2,3,4,5].map(t=>`<th class="n">${t}</th>`).join('')}</tr>`;
   const pvTable = s => `<h3 style="margin-top:14px">${OPT[s].name}</h3><table class="ft">${cols(6)}${hdr}
@@ -417,7 +417,7 @@ function bindInputs(){
   });
 }
 function totals(s){ const fit = num(D.a['fit'+s]), y1 = num(D.a['y1'+s]), rent = num(D.a['rent'+s]), sc = num(D.a['sc'+s]);
-  return [fit, y1+sc, rent+sc, rent+sc, rent+sc, rent+sc]; }
+  return [fit, y1+sc, num(D.a['y2'+s])+num(D.a['sc2'+s]), rent+sc, rent+sc, rent+sc]; }
 // NPV of costs = year 0 + the five present values the student typed
 function npvOf(s){ let v = totals(s)[0]; for (let i=1;i<=5;i++) v += num(D.a['pv'+s+i]); return Math.round(v); }
 function live(){
@@ -435,25 +435,27 @@ function live(){
 }
 
 /* ---------- checks ---------- */
-const STEPKEYS = {1:['rentA','rentB','scA','scB'], 2:['fitA','fitB','y1A','y1B'], 3:['df1','df2','df3','df4','df5','pvA1','pvA2','pvA3','pvA4','pvA5','pvB1','pvB2','pvB3','pvB4','pvB5']};
+const STEPKEYS = {1:['rentA','rentB','scA','scB'], 2:['fitA','fitB','y1A','y1B','y2A','y2B','sc2A','sc2B'], 3:['df1','df2','df3','df4','df5','pvA1','pvA2','pvA3','pvA4','pvA5','pvB1','pvB2','pvB3','pvB4','pvB5']};
 function expOf(k){ if (k.startsWith('df')) return df(+k.slice(2)); if (k.startsWith('pv')) { const i = +k[3]; return expected(C[k[2]]).tot[i]*df(i); } const s = k.slice(-1), E = expected(C[s]);
   if (k.startsWith('rent')) return E.rent; if (k.startsWith('sc')) return E.sc;
-  if (k.startsWith('fit')) return E.fit; if (k.startsWith('y1')) return E.y1rent; if (k.startsWith('npv')) return E.npv;
+  if (k.startsWith('fit')) return E.fit; if (k.startsWith('y1')) return E.y1rent; if (k.startsWith('y2')) return E.rent; if (k.startsWith('npv')) return E.npv;
   if (k.startsWith('df')) return df(+k.slice(2)); }
 function isRight(k){ const v = num(D.a[k]); if (k.startsWith('df')) return closeDF(v, expOf(k));
   if (k.startsWith('y1')) { const s = k.slice(-1), r = num(D.a['rent'+s]); return close(v, expOf(k)) || (isFinite(r) && close(v, r*(12-C[s].free)/12)); }
+  // year 2 is the full yearly rent and service charge: right if it matches the student's own step-1 figures
+  if (k.startsWith('y2') || k.startsWith('sc2')) { const s = k.slice(-1), own = num(D.a[(k[0]==='y'?'rent':'sc')+s]); return close(v, expOf(k)) || (isFinite(own) && close(v, own)); }
   // follow-through: a present value is right if it uses the student's own total cost and discount factor
   if (k.startsWith('pv')) { const s = k[2], i = +k[3], tc = totals(s)[i], d = num(D.a['df'+i]); return close(v, expOf(k)) || close(v, tc*df(i)) || (isFinite(d) && close(v, tc*d)); }
   if (k.startsWith('npv')) { const s = k.slice(-1), t = totals(s); let own = t[0], typed = t[0]; for (let i=1;i<=5;i++) { own += t[i]*df(i); typed += num(D.a['pv'+s+i]); }
     return close(v, expOf(k)) || close(v, own) || close(v, typed); }
   return close(v, expOf(k)); }
 const HINT = {rent:'Area in m² × rent per m².', sc:'Area in m² × service charge per m².',
-  fit:'Add CAT A, CAT B, IT and furniture.', y1:'Rent per year × (12 − rent-free months) ÷ 12.', df:'1 ÷ 1.035 to the power of the year.', pv:'Total cost of that year × its discount factor.', npv:'Year 0 + the five present values.'};
+  fit:'Add CAT A, CAT B, IT and furniture.', y1:'Rent per year × (12 − rent-free months) ÷ 12.', y2:'Full rent per year from step 1 (no rent-free now).', sc2:'Service charge per year from step 1.', df:'1 ÷ 1.035 to the power of the year.', pv:'Total cost of that year × its discount factor.', npv:'Year 0 + the five present values.'};
 function check(step){
   let ok = 0; const ks = STEPKEYS[step];
   ks.forEach(k=>{ const el = document.querySelector(`input[data-k="${k}"]`), f = el.closest('.fld'), right = isRight(k);
     f.classList.toggle('ok', right); f.classList.toggle('bad', !right); f.querySelector('.mk').textContent = right ? '✓' : '✗';
-    f.title = right ? '' : HINT[k.replace(/[AB\d]+$/,'')] || ''; if (right) ok++; });
+    f.title = right ? '' : HINT[k.slice(0,-1)] || HINT[k.replace(/[AB\d]+$/,'')] || ''; if (right) ok++; });
   D.checked = D.checked || {}; D.checked[step] = ok; save();
   $('#c'+step).textContent = ok === ks.length ? 'All correct.' : `${ok} of ${ks.length} correct. Hover over a ✗ for a hint, fix it and check again.`;
   D.tries = D.tries || {}; D.tries[step] = (D.tries[step]||0) + 1; save();
@@ -481,7 +483,7 @@ $('#rate').addEventListener('input', sens);
 /* ---------- steps ---------- */
 const STEPS = [
   {t:'Area and yearly costs', d:'Work out the rent and service charge per year for each option.'},
-  {t:'Five-year cashflow', d:'Add up the year-0 fit-out and work out the year-1 rent after the rent-free period. The totals fill in by themselves.'},
+  {t:'Five-year cashflow', d:'Add up the year-0 fit-out and work out the year-1 rent after the rent-free period, then fill in year 2 at the full price. The totals fill in by themselves.'},
   {t:'Discount and NPV', d:'Work out the five discount factors at 3.5%, then the present value of each year; the NPV of costs adds up by itself. Then look at the benefits and the discount rate.'},
   {t:'Weigh the benefits', d:'Score the benefits that have no price: set a weight for each criterion (adding up to 100%) and score both options from 1 to 5.'},
   {t:'Recommend and submit', d:'Put the net cost and the weighted score together, choose an option and explain it.'}
