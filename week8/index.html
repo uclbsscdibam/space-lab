@@ -201,11 +201,9 @@ html.locked #lockScreen{display:flex;min-height:100vh;align-items:center;justify
   <!-- step 1 -->
   <section class="card" data-step="1">
     <h2>Step 1 · Area and yearly costs</h2>
-    <p class="hint">Rents in London are quoted per <b>square foot</b> per year. Convert the floor area first.</p>
-    <p class="note"><b>Rent</b> is what the landlord charges for the space. <b>Service charge</b> is your share of running the whole building (cleaning, security, lifts, reception). Both are paid every year and quoted per square foot.</p>
-    <div class="formula">1 m² = 10.764 sq ft &nbsp;·&nbsp; rent per year = area (sq ft) × rent (£ per sq ft) &nbsp;·&nbsp; same for the service charge</div>
+        <p class="note"><b>Rent</b> is what the landlord charges for the space. <b>Service charge</b> is your share of running the whole building (cleaning, security, lifts, reception). Both are paid every year and quoted per square metre (m²).</p>
+    <div class="formula">rent per year = area (m²) × rent (£ per m²) &nbsp;·&nbsp; same for the service charge</div>
     <div class="inrow head"><span></span><span>A · Warehouse</span><span>B · Corner building</span></div>
-    <div class="inrow"><span class="lbl">Floor area in sq ft<small>round to a whole number</small></span><div><div class="fld"><input class="nopre" data-k="sqftA" inputmode="text" autocomplete="off"><span class="mk"></span></div></div><div><div class="fld"><input class="nopre" data-k="sqftB" inputmode="text" autocomplete="off"><span class="mk"></span></div></div></div>
     <div class="inrow"><span class="lbl">Rent per year</span><div><div class="fld"><span class="pre">£</span><input data-k="rentA" inputmode="text" autocomplete="off"><span class="mk"></span></div></div><div><div class="fld"><span class="pre">£</span><input data-k="rentB" inputmode="text" autocomplete="off"><span class="mk"></span></div></div></div>
     <div class="inrow"><span class="lbl">Service charge per year<small>building running costs paid to the landlord</small></span><div><div class="fld"><span class="pre">£</span><input data-k="scA" inputmode="text" autocomplete="off"><span class="mk"></span></div></div><div><div class="fld"><span class="pre">£</span><input data-k="scB" inputmode="text" autocomplete="off"><span class="mk"></span></div></div></div>
     <button type="button" class="btn pri" data-check="1" style="margin-top:10px">Check step 1</button> <span class="hint" id="c1"></span>
@@ -276,12 +274,12 @@ const SUBMIT_URL = "https://script.google.com/macros/s/AKfycbzD-WtdMimrXAoUran9F
 const KEY = 'bidi0008-w8-v1';
 
 /* ---------- the case ---------- */
-const RATE = 0.035, M2_SQFT = 10.764, YEARS = 5;
+const RATE = 0.035, YEARS = 5;
 const OPT = {
-  A: {name:'A · Converted warehouse', area:398, rents:[45, 48, 52], sc:9, rentFree:[12, 12, 12],
+  A: {name:'A · Converted warehouse', area:398, rents:[485, 515, 560], sc:95, rentFree:[12, 12, 12],
       catA:220000, catB:300000, it:40000, furn:150000,
       ben:15000, benTxt:'Client workshops held in the studio’s own gallery and workshop, saving external venue hire'},
-  B: {name:'B · Corner building', area:373, rents:[68, 72, 76], sc:14, rentFree:[0, 6, 12],
+  B: {name:'B · Corner building', area:373, rents:[730, 775, 820], sc:150, rentFree:[0, 6, 12],
       catA:0, catB:260000, it:35000, furn:150000,
       ben:45000, benTxt:'Easier recruitment and fewer leavers near the station, saving agency fees'}
 };
@@ -296,10 +294,10 @@ function caseFor(num){ const [a,b,c] = variant(num);
   return {A:{...OPT.A, rent:OPT.A.rents[a], free:12}, B:{...OPT.B, rent:OPT.B.rents[b], free:OPT.B.rentFree[c]}, v:[a,b,c]}; }
 const df = (t, r=RATE) => 1/Math.pow(1+r, t);
 function expected(o, r=RATE){
-  const sqft = Math.round(o.area*M2_SQFT), rent = sqft*o.rent, sc = sqft*o.sc, fit = o.catA+o.catB+o.it+o.furn;
+  const rent = o.area*o.rent, sc = o.area*o.sc, fit = o.catA+o.catB+o.it+o.furn;
   const y1rent = rent*(12-o.free)/12, tot = [fit, y1rent+sc, rent+sc, rent+sc, rent+sc, rent+sc];
   let npv = fit, ben = 0; for (let t=1;t<=YEARS;t++){ npv += tot[t]*df(t,r); ben += o.ben*df(t,r); }
-  return {sqft, rent, sc, fit, y1rent, tot, npv, benPV:ben, net:npv-ben};
+  return {rent, sc, fit, y1rent, tot, npv, benPV:ben, net:npv-ben};
 }
 
 /* ---------- state ---------- */
@@ -324,8 +322,8 @@ function facts(){
   const A = C.A, B = C.B, r = (l,a,b) => `<tr><td>${l}</td><td>${a}</td><td>${b}</td></tr>`;
   $('#factTable').innerHTML = `<tr><th></th><th>A · Warehouse</th><th>B · Corner building</th></tr>`
     + r('Floor area (net internal)', `<b>${A.area} m²</b>`, `<b>${B.area} m²</b>`)
-    + r('Rent', `<b>£${A.rent}</b> per sq ft per year`, `<b>£${B.rent}</b> per sq ft per year`)
-    + r('Service charge', `<b>£${A.sc}</b> per sq ft per year`, `<b>£${B.sc}</b> per sq ft per year`)
+    + r('Rent', `<b>£${A.rent}</b> per m² per year`, `<b>£${B.rent}</b> per m² per year`)
+    + r('Service charge', `<b>£${A.sc}</b> per m² per year`, `<b>£${B.sc}</b> per m² per year`)
     + r('Rent-free period', `<b>${A.free} months</b> at the start`, B.free ? `<b>${B.free} months</b> at the start` : '<b>none</b>')
     + r('CAT A fit-out (year 0)', `<b>${gbp(A.catA)}</b> new heating, lighting, ceilings in the old shell`, `<b>£0</b> done by the landlord`)
     + r('CAT B fit-out (year 0)', `<b>${gbp(A.catB)}</b> partitions, rooms, finishes`, `<b>${gbp(B.catB)}</b> partitions, rooms, finishes`)
@@ -372,18 +370,16 @@ function live(){
 }
 
 /* ---------- checks ---------- */
-const STEPKEYS = {1:['sqftA','sqftB','rentA','rentB','scA','scB'], 2:['fitA','fitB','y1A','y1B'], 3:['df1','df2','df3','df4','df5','npvA','npvB']};
+const STEPKEYS = {1:['rentA','rentB','scA','scB'], 2:['fitA','fitB','y1A','y1B'], 3:['df1','df2','df3','df4','df5','npvA','npvB']};
 function expOf(k){ if (k.startsWith('df')) return df(+k.slice(2)); const s = k.slice(-1), E = expected(C[s]);
-  if (k.startsWith('sqft')) return E.sqft; if (k.startsWith('rent')) return E.rent; if (k.startsWith('sc')) return E.sc;
+  if (k.startsWith('rent')) return E.rent; if (k.startsWith('sc')) return E.sc;
   if (k.startsWith('fit')) return E.fit; if (k.startsWith('y1')) return E.y1rent; if (k.startsWith('npv')) return E.npv;
   if (k.startsWith('df')) return df(+k.slice(2)); }
 function isRight(k){ const v = num(D.a[k]); if (k.startsWith('df')) return closeDF(v, expOf(k));
-  // follow-through: rent and service charge are right if they use the student's own (or the right) area
-  if (/^(rent|sc)/.test(k)) { const s = k.slice(-1), o = C[s], a = num(D.a['sqft'+s]), rate = k.startsWith('rent') ? o.rent : o.sc; return close(v, expOf(k)) || (isFinite(a) && close(v, a*rate)); }
   if (k.startsWith('y1')) { const s = k.slice(-1), r = num(D.a['rent'+s]); return close(v, expOf(k)) || (isFinite(r) && close(v, r*(12-C[s].free)/12)); }
   if (k.startsWith('npv')) { const s = k.slice(-1), t = totals(s); let own = t[0]; for (let i=1;i<=5;i++) own += t[i]*df(i); return close(v, expOf(k)) || close(v, own); }
   return close(v, expOf(k)); }
-const HINT = {sqft:'Multiply m² by 10.764, then round.', rent:'Area in sq ft × rent per sq ft.', sc:'Area in sq ft × service charge per sq ft.',
+const HINT = {rent:'Area in m² × rent per m².', sc:'Area in m² × service charge per m².',
   fit:'Add CAT A, CAT B, IT and furniture.', y1:'Rent per year × (12 − rent-free months) ÷ 12.', df:'1 ÷ 1.035 to the power of the year.', npv:'Year 0 + the five present values.'};
 function check(step){
   let ok = 0; const ks = STEPKEYS[step];
@@ -416,7 +412,7 @@ $('#rate').addEventListener('input', sens);
 
 /* ---------- steps ---------- */
 const STEPS = [
-  {t:'Area and yearly costs', d:'Convert the floor areas to sq ft, then work out the rent and service charge per year for each option.'},
+  {t:'Area and yearly costs', d:'Work out the rent and service charge per year for each option.'},
   {t:'Five-year cashflow', d:'Add up the year-0 fit-out and work out the year-1 rent after the rent-free period. The totals fill in by themselves.'},
   {t:'Discount and NPV', d:'Work out the five discount factors at 3.5%, then the NPV of costs for each option. Then look at the benefits and the discount rate.'},
   {t:'Weigh the benefits', d:'Score the benefits that have no price: set a weight for each criterion (adding up to 100%) and score both options from 1 to 5.'},
@@ -532,7 +528,7 @@ function showModel(){
   const EA = expected(C.A), EB = expected(C.B), row = (l, a, b) => `<tr><td>${l}</td><td class="n">${a}</td><td class="n">${b}</td></tr>`;
   const cheap = EA.net < EB.net ? 'A' : 'B', dear = cheap === 'A' ? 'B' : 'A';
   $('#modelBody').innerHTML = `<table class="ft"><tr><th></th><th class="n">A · Warehouse</th><th class="n">B · Corner</th></tr>`
-    + row('Floor area', EA.sqft.toLocaleString('en-GB') + ' sq ft', EB.sqft.toLocaleString('en-GB') + ' sq ft')
+    + row('Floor area', C.A.area + ' m²', C.B.area + ' m²')
     + row('Rent per year', gbp(EA.rent), gbp(EB.rent)) + row('Service charge per year', gbp(EA.sc), gbp(EB.sc))
     + row('Year 0: fit-out', gbp(EA.fit), gbp(EB.fit)) + row('Year 1: rent after rent-free', gbp(EA.y1rent), gbp(EB.y1rent))
     + [1,2,3,4,5].map(t=>row(`Year ${t}: total cost (discount factor ${df(t).toFixed(4)})`, gbp(EA.tot[t]), gbp(EB.tot[t]))).join('')
