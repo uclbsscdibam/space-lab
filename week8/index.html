@@ -390,7 +390,7 @@ function tables(){
   const y1cell = s => `<td class="n y1"><span data-tot="${s}1"></span><small class="rf" data-rf="${s}"></small></td>`;
   const cf = o => { const s = o==='A'?'A':'B';
     return `<h3 style="margin-top:10px">${OPT[o].name}</h3><table class="ft">${cols(6)}<tr><th>Year</th>${[0,1,2,3,4,5].map(t=>`<th class="n">${t}</th>`).join('')}</tr>`
-    + row('Fit-out', t => t===0 ? `<td class="inp">${fld('fit'+s)}</td>` : t===1 ? '<td class="n muted">–</td>' : t===2 ? '<td class="n muted prev">–</td>' : lock)
+    + row('Fit-out', t => t===0 ? `<td class="inp">${fld('fit'+s)}</td>` : t===1 ? '<td class="n muted">–</td>' : t===2 ? '<td class="n muted prev">–</td>' : '<td class="n muted">–</td>')
     + row('Rent', t => t===0 ? '<td class="n muted">–</td>' : t===1 ? `<td class="inp">${fld('y1'+s)}</td>` : t===2 ? `<td class="inp prev">${fld('y2'+s)}</td>` : lock)
     + row('Service charge', t => t===0 ? '<td class="n muted">–</td>' : t===1 ? `<td class="n" data-sc="${s}"></td>` : t===2 ? `<td class="inp prev">${fld('sc2'+s)}</td>` : lock)
     + `<tr class="tot"><td>Total cost</td>${[0,1,2,3,4,5].map(t=> t===1 ? y1cell(s) : t===2 ? `<td class="n prev"><span data-tot="${s}2"></span></td>` : t<2 ? `<td class="n" data-tot="${s}${t}"></td>` : lock).join('')}</tr>
