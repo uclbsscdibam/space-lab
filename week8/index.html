@@ -224,7 +224,12 @@ html.locked #lockScreen{display:flex;min-height:100vh;align-items:center;justify
   <!-- step 3 -->
   <section class="card" data-step="3">
     <h2>Step 3 · Discount and NPV</h2>
-    <p class="note"><b>Why discount?</b> £1 paid in five years is worth less to you than £1 today, because today’s money could be used or invested meanwhile. The <b>discount factor</b> turns a future amount into today’s money. The <b>present value</b> is a year’s cost in today’s money. The <b>NPV (net present value) of costs</b> is year 0 plus all the present values: what the option costs over the whole lease, in today’s money. The option with the lower NPV is cheaper.</p>
+    <div class="note"><b>Why discount?</b><br>
+      £1 paid in five years is worth less to you than £1 today, because today’s money could be used or invested meanwhile.<br>
+      The <b>discount factor</b> turns a future amount into today’s money.<br>
+      The <b>present value</b> is a year’s cost in today’s money.
+      <p style="margin:10px 0 0">The <b>NPV (net present value) of costs</b> is year 0 plus all the present values: what the option costs over the whole lease, in today’s money.<br>
+      The option with the lower NPV is cheaper.</p></div>
     <div class="formula">discount factor (year t) = 1 ÷ (1 + 0.035)<sup>t</sup> &nbsp;·&nbsp; present value = cost × discount factor &nbsp;·&nbsp; NPV of costs = year 0 + sum of present values</div>
     <div class="cf" id="cf3"></div>
     <div class="inrow" style="margin-top:8px"><span class="lbl">NPV of costs (5 years)<small>to the nearest pound</small></span><div><div class="fld"><span class="pre">£</span><input data-k="npvA" inputmode="text" autocomplete="off"><span class="mk"></span></div></div><div><div class="fld"><span class="pre">£</span><input data-k="npvB" inputmode="text" autocomplete="off"><span class="mk"></span></div></div></div>
