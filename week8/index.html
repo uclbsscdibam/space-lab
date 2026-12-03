@@ -421,7 +421,8 @@ function bindInputs(){
   });
 }
 function totals(s){ const fit = num(D.a['fit'+s]), y1 = num(D.a['y1'+s]), rent = num(D.a['rent'+s]), sc = num(D.a['sc'+s]);
-  return [fit, y1+sc, num(D.a['y2'+s])+num(D.a['sc2'+s]), rent+sc, rent+sc, rent+sc]; }
+  const y2 = num(D.a['y2'+s])+num(D.a['sc2'+s]);   // years 3–5 cost the same as the full year 2 the student filled in
+  return [fit, y1+sc, y2, y2, y2, y2]; }
 // NPV of costs = year 0 + the five present values the student typed
 function npvOf(s){ let v = totals(s)[0]; for (let i=1;i<=5;i++) v += num(D.a['pv'+s+i]); return Math.round(v); }
 function live(){
