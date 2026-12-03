@@ -248,7 +248,7 @@ html.locked #lockScreen{display:flex;min-height:100vh;align-items:center;justify
     <h2>Step 2 · Five-year cashflow</h2>
     <p class="note"><b>Fit-out</b> is the one-off cost of making the space ready to use, paid before you move in (year 0): CAT A (the basic finished shell), CAT B (your own rooms and finishes), IT and furniture. <b>Rent-free</b> months are offered by the landlord at the start of a lease: no rent is paid for them. Building A needs CAT A because the warehouse is an old, empty shell; B’s landlord has already done it.</p>
     <p class="hint">Fill in the white cells; the rest is filled in from step 1.</p>
-    <div class="formula">Year 0 = CAT A + CAT B + IT + furniture &nbsp;·&nbsp; year-1 rent = rent per year × (12 − rent-free months) ÷ 12<br>Year 2 = full rent per year + service charge per year (no rent-free any more)</div>
+    <div class="formula">Year 0 = CAT A + CAT B + IT + furniture<br>Year 1 rent = rent per year × (12 − rent-free months) ÷ 12<br>Year 2 = full rent per year + service charge per year (no rent-free any more)</div>
     <div class="cf" id="cf2"></div>
     <button type="button" class="btn pri" data-check="2" style="margin-top:10px">Check step 2</button> <span class="hint" id="c2"></span>
   </section>
@@ -393,8 +393,8 @@ function tables(){
     + row('Fit-out', t => t===0 ? `<td class="inp">${fld('fit'+s)}</td>` : t===1 ? '<td class="n muted">–</td>' : t===2 ? '<td class="n muted prev">–</td>' : '<td class="n muted">–</td>')
     + row('Rent', t => t===0 ? '<td class="n muted">–</td>' : t===1 ? `<td class="inp">${fld('y1'+s)}</td>` : t===2 ? `<td class="inp prev">${fld('y2'+s)}</td>` : lock)
     + row('Service charge', t => t===0 ? '<td class="n muted">–</td>' : t===1 ? `<td class="n" data-sc="${s}"></td>` : t===2 ? `<td class="inp prev">${fld('sc2'+s)}</td>` : lock)
-    + `<tr class="tot"><td>Total cost</td>${[0,1,2,3,4,5].map(t=> t===1 ? y1cell(s) : t===2 ? `<td class="n prev"><span data-tot="${s}2"></span></td>` : t<2 ? `<td class="n" data-tot="${s}${t}"></td>` : lock).join('')}</tr>
-    <tr class="s3"><td></td><td></td><td></td><td colspan="4"><div class="s3note">Year 2: full price, no rent-free &nbsp;·&nbsp; Years 3–5: find out in Step 3 →</div></td></tr></table>`; };
+    + `<tr class="tot"><td>Total cost</td>${[0,1,2,3,4,5].map(t=> t===1 ? y1cell(s) : t===2 ? `<td class="n prev y1"><span data-tot="${s}2"></span><small class="rf">full cost</small></td>` : t<2 ? `<td class="n" data-tot="${s}${t}"></td>` : lock).join('')}</tr>
+    <tr class="s3"><td></td><td></td><td></td><td colspan="4"><div class="s3note">Years 2–5 final cost: see Step 3 →</div></td></tr></table>`; };
   $('#cf2').innerHTML = cf('A') + cf('B');
   const hdr = `<tr><th>Year</th>${[0,1,2,3,4,5].map(t=>`<th class="n">${t}</th>`).join('')}</tr>`;
   const pvTable = s => `<h3 style="margin-top:14px">${OPT[s].name}</h3><table class="ft">${cols(6)}${hdr}
@@ -421,7 +421,7 @@ function totals(s){ const fit = num(D.a['fit'+s]), y1 = num(D.a['y1'+s]), rent =
 // NPV of costs = year 0 + the five present values the student typed
 function npvOf(s){ let v = totals(s)[0]; for (let i=1;i<=5;i++) v += num(D.a['pv'+s+i]); return Math.round(v); }
 function live(){
-  ['A','B'].forEach(s=>{ const f = C && C[s] ? C[s].free : 0; document.querySelectorAll(`[data-rf="${s}"]`).forEach(c=>{ c.textContent = f ? `after ${f} months rent-free` : 'no rent-free'; c.closest('td').classList.toggle('free', f > 0); }); });
+  ['A','B'].forEach(s=>{ const f = C && C[s] ? C[s].free : 0; document.querySelectorAll(`[data-rf="${s}"]`).forEach(c=>{ c.textContent = f ? `${f} months rent-free` : 'no rent-free'; c.closest('td').classList.toggle('free', f > 0); }); });
   for (let i=1;i<=5;i++) document.querySelectorAll(`[data-dfv="${i}"]`).forEach(c=>{ const d = num(D.a['df'+i]); c.textContent = isFinite(d) ? String(D.a['df'+i]).trim() : '–'; });
   ['A','B'].forEach(s=>{ const t = totals(s);
     document.querySelectorAll(`[data-area="${s}"]`).forEach(c=>{ c.textContent = C && C[s] ? C[s].area + ' m²' : ''; });
