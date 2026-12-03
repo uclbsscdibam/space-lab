@@ -73,7 +73,12 @@ table.ft tr.tot td{font-weight:700;border-top:2px solid var(--accent)}
 .tip b{color:#6b4c00}
 .formula{font:500 14px var(--f-mono);background:var(--soft);border-radius:6px;padding:8px 12px;margin:8px 0}
 .cf{overflow-x:auto}
-.cf table{min-width:640px}
+.cf table{min-width:640px;table-layout:fixed}
+.cf col.lab{width:20%}
+.cf table.ft th.n,.cf table.ft td.n{text-align:center}
+.cf td.lock{background:var(--bad-bg);color:var(--bad);text-align:center;font:700 15px var(--f-mono);border-left:2px solid #fff}
+.cf tr.s3 td{border-bottom:0;padding:4px 0 0}
+.cf .s3note{background:var(--warn-bg);color:#7a5600;border-radius:5px;padding:5px 8px;text-align:center;font-weight:700;font-size:13px}
 .cf td.inp{padding:3px 6px}
 .cf td.inp .fld input{padding-top:4px;padding-bottom:4px;font-size:13.5px}
 .cf .muted{color:var(--muted)}
@@ -232,7 +237,8 @@ html.locked #lockScreen{display:flex;min-height:100vh;align-items:center;justify
       The option with the lower NPV is cheaper.</p></div>
     <div class="formula">discount factor (year t) = 1 ÷ (1 + 0.035)<sup>t</sup><br>present value = cost × discount factor<br>NPV of costs = year 0 + sum of present values</div>
     <div class="cf" id="cf3"></div>
-    <div class="inrow" style="margin-top:8px"><span class="lbl">NPV of costs (5 years)<small>to the nearest pound</small></span><div><div class="fld"><span class="pre">£</span><input data-k="npvA" inputmode="text" autocomplete="off"><span class="mk"></span></div></div><div><div class="fld"><span class="pre">£</span><input data-k="npvB" inputmode="text" autocomplete="off"><span class="mk"></span></div></div></div>
+    <div class="inrow head" style="margin-top:12px"><span></span><span>A · Warehouse</span><span>B · Corner building</span></div>
+    <div class="inrow"><span class="lbl">NPV of costs<small>add up the present value row above (year 0 + years 1–5), to the nearest pound</small></span><div><div class="fld"><span class="pre">£</span><input data-k="npvA" inputmode="text" autocomplete="off"><span class="mk"></span></div></div><div><div class="fld"><span class="pre">£</span><input data-k="npvB" inputmode="text" autocomplete="off"><span class="mk"></span></div></div></div>
     <button type="button" class="btn pri" data-check="3" style="margin-top:10px">Check step 3</button> <span class="hint" id="c3"></span>
     <p class="hint">When step 3 is all correct (or after three checks), the comparison of costs and benefits appears below.</p>
     <div id="after3" hidden>
@@ -352,17 +358,22 @@ const fld = (k, pre='£') => `<div class="fld"><span class="pre">${pre}</span><i
 function tables(){
   const row = (l, f) => `<tr><td>${l}</td>${[0,1,2,3,4,5].map(f).join('')}</tr>`;
   const val = (k) => num(D.a[k]);
-  const cf = o => { const s = o==='A'?'A':'B', rent = val('rent'+s), sc = val('sc'+s);
-    return `<h3 style="margin-top:10px">${OPT[o].name}</h3><table class="ft"><tr><th>Year</th>${[0,1,2,3,4,5].map(t=>`<th class="n">${t}</th>`).join('')}</tr>`
-    + row('Fit-out', t => t===0 ? `<td class="inp">${fld('fit'+s)}</td>` : '<td class="n muted">–</td>')
-    + row('Rent', t => t===0 ? '<td class="n muted">–</td>' : t===1 ? `<td class="inp">${fld('y1'+s)}</td>` : `<td class="n" data-rent="${s}">${gbp(rent)}</td>`)
-    + row('Service charge', t => t===0 ? '<td class="n muted">–</td>' : `<td class="n" data-sc="${s}">${gbp(sc)}</td>`)
-    + `<tr class="tot"><td>Total cost</td>${[0,1,2,3,4,5].map(t=>`<td class="n" data-tot="${s}${t}"></td>`).join('')}</tr></table>`; };
+  const cols = n => `<colgroup><col class="lab">${'<col>'.repeat(n)}</colgroup>`;
+  const lock = '<td class="lock" title="Find out in Step 3">?</td>';
+  const cf = o => { const s = o==='A'?'A':'B';
+    return `<h3 style="margin-top:10px">${OPT[o].name}</h3><table class="ft">${cols(6)}<tr><th>Year</th>${[0,1,2,3,4,5].map(t=>`<th class="n">${t}</th>`).join('')}</tr>`
+    + row('Fit-out', t => t===0 ? `<td class="inp">${fld('fit'+s)}</td>` : t===1 ? '<td class="n muted">–</td>' : lock)
+    + row('Rent', t => t===0 ? '<td class="n muted">–</td>' : t===1 ? `<td class="inp">${fld('y1'+s)}</td>` : lock)
+    + row('Service charge', t => t===0 ? '<td class="n muted">–</td>' : t===1 ? `<td class="n" data-sc="${s}"></td>` : lock)
+    + `<tr class="tot"><td>Total cost</td>${[0,1,2,3,4,5].map(t=> t<2 ? `<td class="n" data-tot="${s}${t}"></td>` : lock).join('')}</tr>
+    <tr class="s3"><td></td><td></td><td></td><td colspan="4"><div class="s3note">Years 2–5: find out in Step 3 →</div></td></tr></table>`; };
   $('#cf2').innerHTML = cf('A') + cf('B');
-  $('#cf3').innerHTML = `<table class="ft"><tr><th>Year</th>${[1,2,3,4,5].map(t=>`<th class="n">${t}</th>`).join('')}</tr>
-    <tr><td>Discount factor<br><small class="hint">4 decimal places</small></td>${[1,2,3,4,5].map(t=>`<td class="inp">${fld('df'+t,'')}</td>`).join('')}</tr>
-    <tr><td>Present value · A</td>${[1,2,3,4,5].map(t=>`<td class="n" data-pv="A${t}"></td>`).join('')}</tr>
-    <tr><td>Present value · B</td>${[1,2,3,4,5].map(t=>`<td class="n" data-pv="B${t}"></td>`).join('')}</tr></table>`;
+  $('#cf3').innerHTML = `<table class="ft">${cols(6)}<tr><th>Year</th>${[0,1,2,3,4,5].map(t=>`<th class="n">${t}</th>`).join('')}</tr>
+    <tr><td>Total cost · A<br><small class="hint">rent + service charge; year 0 = fit-out</small></td>${[0,1,2,3,4,5].map(t=>`<td class="n" data-tot="A${t}"></td>`).join('')}</tr>
+    <tr><td>Total cost · B</td>${[0,1,2,3,4,5].map(t=>`<td class="n" data-tot="B${t}"></td>`).join('')}</tr>
+    <tr><td>Discount factor<br><small class="hint">4 decimal places</small></td><td class="n muted">not discounted</td>${[1,2,3,4,5].map(t=>`<td class="inp">${fld('df'+t,'')}</td>`).join('')}</tr>
+    <tr class="tot"><td>Present value · A</td>${[0,1,2,3,4,5].map(t=>`<td class="n" data-pv="A${t}"></td>`).join('')}</tr>
+    <tr><td>Present value · B</td>${[0,1,2,3,4,5].map(t=>`<td class="n" data-pv="B${t}"></td>`).join('')}</tr></table>`;
   document.querySelectorAll('#cf3 .pre').forEach(p=>p.remove()); document.querySelectorAll('#cf3 input').forEach(i=>i.classList.add('nopre'));
   bindInputs();
 }
@@ -382,7 +393,8 @@ function live(){
     document.querySelectorAll(`[data-area="${s}"]`).forEach(c=>{ c.textContent = C && C[s] ? C[s].area + ' m²' : ''; });
     document.querySelectorAll(`[data-rent="${s}"]`).forEach(c=>{ c.textContent = gbp(num(D.a['rent'+s])); });
     document.querySelectorAll(`[data-sc="${s}"]`).forEach(c=>{ c.textContent = gbp(num(D.a['sc'+s])); });
-    t.forEach((v,i)=>{ const c = document.querySelector(`[data-tot="${s}${i}"]`); if (c) c.textContent = gbp(v); });
+    t.forEach((v,i)=>{ document.querySelectorAll(`[data-tot="${s}${i}"]`).forEach(c=>{ c.textContent = gbp(v); }); });
+    document.querySelectorAll(`[data-pv="${s}0"]`).forEach(c=>{ c.textContent = gbp(t[0]); });
     for (let i=1;i<=5;i++){ const c = document.querySelector(`[data-pv="${s}${i}"]`); const d = num(D.a['df'+i]); if (c) c.textContent = isFinite(d) ? gbp(t[i]*d) : '–'; } });
   progress();
 }
