@@ -79,6 +79,10 @@ table.ft tr.tot td{font-weight:700;border-top:2px solid var(--accent)}
 .cf td.y1 .rf{display:block;font:600 10.5px var(--f-body);color:var(--muted);white-space:normal;line-height:1.2;margin-top:2px}
 .cf td.y1.free{background:var(--warn-bg)}
 .cf td.y1.free .rf{color:#7a5600}
+.cf td.prev{background:#eef2f8;color:#4d6489;font-style:italic}
+.cf td.prev span:not(.need){color:inherit}
+.cf td.prev span:not(:empty):not(.need)::after{content:"*"}
+.cf td.prevnote{font:600 10.5px var(--f-body);color:#4d6489;text-align:center;line-height:1.25;vertical-align:top;padding-top:6px}
 .cf td.need{color:var(--bad);font:600 11.5px var(--f-body);white-space:normal}
 .cf td.lock{background:var(--bad-bg);color:var(--bad);text-align:center;font:700 15px var(--f-mono);border-left:2px solid #fff}
 .cf tr.s3 td{border-bottom:0;padding:4px 0 0}
@@ -374,11 +378,11 @@ function tables(){
   const y1cell = s => `<td class="n y1"><span data-tot="${s}1"></span><small class="rf" data-rf="${s}"></small></td>`;
   const cf = o => { const s = o==='A'?'A':'B';
     return `<h3 style="margin-top:10px">${OPT[o].name}</h3><table class="ft">${cols(6)}<tr><th>Year</th>${[0,1,2,3,4,5].map(t=>`<th class="n">${t}</th>`).join('')}</tr>`
-    + row('Fit-out', t => t===0 ? `<td class="inp">${fld('fit'+s)}</td>` : t===1 ? '<td class="n muted">–</td>' : lock)
-    + row('Rent', t => t===0 ? '<td class="n muted">–</td>' : t===1 ? `<td class="inp">${fld('y1'+s)}</td>` : lock)
-    + row('Service charge', t => t===0 ? '<td class="n muted">–</td>' : t===1 ? `<td class="n" data-sc="${s}"></td>` : lock)
-    + `<tr class="tot"><td>Total cost</td>${[0,1,2,3,4,5].map(t=> t===1 ? y1cell(s) : t<2 ? `<td class="n" data-tot="${s}${t}"></td>` : lock).join('')}</tr>
-    <tr class="s3"><td></td><td></td><td></td><td colspan="4"><div class="s3note">Years 2–5: find out in Step 3 →</div></td></tr></table>`; };
+    + row('Fit-out', t => t===0 ? `<td class="inp">${fld('fit'+s)}</td>` : t===1 ? '<td class="n muted">–</td>' : t===2 ? '<td class="n muted prev">–</td>' : lock)
+    + row('Rent', t => t===0 ? '<td class="n muted">–</td>' : t===1 ? `<td class="inp">${fld('y1'+s)}</td>` : t===2 ? `<td class="n prev"><span data-rent="${s}"></span></td>` : lock)
+    + row('Service charge', t => t===0 ? '<td class="n muted">–</td>' : t===1 ? `<td class="n" data-sc="${s}"></td>` : t===2 ? `<td class="n prev"><span data-sc="${s}"></span></td>` : lock)
+    + `<tr class="tot"><td>Total cost</td>${[0,1,2,3,4,5].map(t=> t===1 ? y1cell(s) : t===2 ? `<td class="n prev"><span data-tot="${s}2"></span></td>` : t<2 ? `<td class="n" data-tot="${s}${t}"></td>` : lock).join('')}</tr>
+    <tr class="s3"><td></td><td></td><td></td><td class="prevnote">* full price, no rent-free<br>preview, not final</td><td colspan="3"><div class="s3note">Years 3–5: find out in Step 3 →</div></td></tr></table>`; };
   $('#cf2').innerHTML = cf('A') + cf('B');
   const hdr = `<tr><th>Year</th>${[0,1,2,3,4,5].map(t=>`<th class="n">${t}</th>`).join('')}</tr>`;
   const pvTable = s => `<h3 style="margin-top:14px">${OPT[s].name}</h3><table class="ft">${cols(6)}${hdr}
