@@ -76,6 +76,7 @@ table.ft tr.tot td{font-weight:700;border-top:2px solid var(--accent)}
 .cf table{min-width:640px;table-layout:fixed}
 .cf col.lab{width:20%}
 .cf table.ft th.n,.cf table.ft td.n{text-align:center}
+.cf td.need{color:var(--bad);font:600 11.5px var(--f-body);white-space:normal}
 .cf td.lock{background:var(--bad-bg);color:var(--bad);text-align:center;font:700 15px var(--f-mono);border-left:2px solid #fff}
 .cf tr.s3 td{border-bottom:0;padding:4px 0 0}
 .cf .s3note{background:var(--warn-bg);color:#7a5600;border-radius:5px;padding:5px 8px;text-align:center;font-weight:700;font-size:13px}
@@ -404,7 +405,7 @@ function live(){
   ['A','B'].forEach(s=>{ const t = totals(s);
     document.querySelectorAll(`[data-area="${s}"]`).forEach(c=>{ c.textContent = C && C[s] ? C[s].area + ' m²' : ''; });
     document.querySelectorAll(`[data-rent="${s}"]`).forEach(c=>{ c.textContent = gbp(num(D.a['rent'+s])); });
-    document.querySelectorAll(`[data-sc="${s}"]`).forEach(c=>{ c.textContent = gbp(num(D.a['sc'+s])); });
+    document.querySelectorAll(`[data-sc="${s}"]`).forEach(c=>{ const v = num(D.a['sc'+s]); if (isFinite(v)) { c.textContent = gbp(v); c.classList.remove('need'); } else { c.textContent = 'fill in step 1'; c.classList.add('need'); } });
     t.forEach((v,i)=>{ document.querySelectorAll(`[data-tot="${s}${i}"]`).forEach(c=>{ c.textContent = gbp(v); }); });
     document.querySelectorAll(`[data-pv="${s}0"]`).forEach(c=>{ c.textContent = gbp(t[0]); });
     document.querySelectorAll(`[data-npv="${s}"]`).forEach(c=>{ c.textContent = gbp(npvOf(s)); });
