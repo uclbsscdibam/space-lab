@@ -151,6 +151,9 @@ html.locked #lockScreen{display:flex;min-height:100vh;align-items:center;justify
 .wsum.bad{color:var(--bad);font-weight:700}.wsum.ok{color:var(--ok);font-weight:700}
 @media (max-width:820px){.pgrid{grid-template-columns:1fr}}
 
+#ansBtn{position:fixed;right:16px;bottom:16px;z-index:900;background:#b3261e;color:#fff;border:0;border-radius:999px;padding:10px 18px;font:700 14px var(--f-body);box-shadow:0 3px 10px rgba(0,0,0,.25);cursor:pointer}
+#ansBtn small{display:block;font-weight:500;font-size:11px;opacity:.85}
+#ansMsg{position:fixed;right:16px;bottom:72px;z-index:900;background:#fff;border:1px solid var(--line);border-radius:8px;padding:8px 12px;font-size:13px;max-width:280px;box-shadow:0 3px 10px rgba(0,0,0,.15)}
 </style>
 <script>
 /* Opens at OPEN_AT. The time comes from the web server; the device clock is only used if the server cannot be reached. */
@@ -644,6 +647,24 @@ document.querySelectorAll('.gal .slides img').forEach(im=> im.onclick = () => {
   const lb = document.createElement('div'); lb.className = 'lightbox'; lb.innerHTML = `<img src="${im.src}" alt="${im.alt}"><span>Tap to close</span>`;
   const close = () => { lb.remove(); document.removeEventListener('keydown', esc); }, esc = e => { if (e.key === 'Escape') close(); };
   lb.onclick = close; document.addEventListener('keydown', esc); document.body.appendChild(lb); });
+
+/* ---------- tutors only: the preview link shows a button that fills in every correct number (nothing is sent) ---------- */
+if (/[?&]preview=bidi8(&|$)/.test(location.search)) {
+  const btn = document.createElement('button'); btn.id = 'ansBtn'; btn.type = 'button';
+  btn.innerHTML = 'Show all answers<small>tutor preview · nothing is sent</small>'; document.body.appendChild(btn);
+  const say = t => { let m = $('#ansMsg'); if (!m) { m = document.createElement('div'); m.id = 'ansMsg'; document.body.appendChild(m); } m.textContent = t; clearTimeout(say.t); say.t = setTimeout(()=>m.remove(), 6000); };
+  btn.onclick = () => {
+    if (!C) { const m = whoMissing(); if (m.length) { say('Fill in the Start here box first (any 8-digit student number), then press this again.'); return; } begin(); $('#goBtn').hidden = true; }
+    const r = v => tidy(Math.round(v));
+    ['A','B'].forEach(s=>{ const E = expected(C[s]);
+      Object.assign(D.a, {['rent'+s]:r(E.rent), ['sc'+s]:r(E.sc), ['fit'+s]:r(E.fit), ['y1'+s]:r(E.y1rent), ['y2'+s]:r(E.rent), ['sc2'+s]:r(E.sc)});
+      for (let t=1;t<=5;t++) D.a['pv'+s+t] = r(E.tot[t]*df(t)); });
+    for (let t=1;t<=5;t++) D.a['df'+t] = df(t).toFixed(4);
+    document.querySelectorAll('input[data-k]').forEach(el=>{ if (D.a[el.dataset.k] != null) el.value = commas(D.a[el.dataset.k]); });
+    save(); live(); [1,2,3].forEach(check); showModel();
+    say('All number boxes are filled in with the right answers for student number ' + D.num + '. The model answer is at the bottom of the page. Weights, scores and written answers are left for you.');
+  };
+}
 </script>
 </body>
 </html>
