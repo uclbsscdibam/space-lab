@@ -375,12 +375,14 @@ function tables(){
     + `<tr class="tot"><td>Total cost</td>${[0,1,2,3,4,5].map(t=> t<2 ? `<td class="n" data-tot="${s}${t}"></td>` : lock).join('')}</tr>
     <tr class="s3"><td></td><td></td><td></td><td colspan="4"><div class="s3note">Years 2–5: find out in Step 3 →</div></td></tr></table>`; };
   $('#cf2').innerHTML = cf('A') + cf('B');
-  $('#cf3').innerHTML = `<table class="ft">${cols(6)}<tr><th>Year</th>${[0,1,2,3,4,5].map(t=>`<th class="n">${t}</th>`).join('')}</tr>
-    <tr><td>Total cost · A<br><small class="hint">rent + service charge; year 0 = fit-out</small></td>${[0,1,2,3,4,5].map(t=>`<td class="n" data-tot="A${t}"></td>`).join('')}</tr>
-    <tr><td>Total cost · B</td>${[0,1,2,3,4,5].map(t=>`<td class="n" data-tot="B${t}"></td>`).join('')}</tr>
-    <tr><td>Discount factor<br><small class="hint">4 decimal places</small></td><td class="n muted">not discounted</td>${[1,2,3,4,5].map(t=>`<td class="inp">${fld('df'+t,'')}</td>`).join('')}</tr>
-    <tr class="tot"><td>Present value · A<br><small class="hint">total cost × discount factor</small></td>${[0,1,2,3,4,5].map(t=> t ? `<td class="inp">${fld('pvA'+t)}</td>` : `<td class="n" data-pv="A0"></td>`).join('')}</tr>
-    <tr><td>Present value · B</td>${[0,1,2,3,4,5].map(t=> t ? `<td class="inp">${fld('pvB'+t)}</td>` : `<td class="n" data-pv="B0"></td>`).join('')}</tr></table>`;
+  const hdr = `<tr><th>Year</th>${[0,1,2,3,4,5].map(t=>`<th class="n">${t}</th>`).join('')}</tr>`;
+  const pvTable = s => `<h3 style="margin-top:14px">${OPT[s].name}</h3><table class="ft">${cols(6)}${hdr}
+    <tr><td>Total cost<br><small class="hint">from step 2</small></td>${[0,1,2,3,4,5].map(t=>`<td class="n" data-tot="${s}${t}"></td>`).join('')}</tr>
+    <tr><td>× Discount factor</td><td class="n muted">–</td>${[1,2,3,4,5].map(t=>`<td class="n muted" data-dfv="${t}"></td>`).join('')}</tr>
+    <tr class="tot"><td>= Present value</td>${[0,1,2,3,4,5].map(t=> t ? `<td class="inp">${fld('pv'+s+t)}</td>` : `<td class="n" data-pv="${s}0"></td>`).join('')}</tr></table>`;
+  $('#cf3').innerHTML = `<h3 style="margin-top:6px">Discount factors (the same for both options)</h3><table class="ft">${cols(6)}${hdr}
+    <tr><td>Discount factor<br><small class="hint">4 decimal places</small></td><td class="n muted">not discounted</td>${[1,2,3,4,5].map(t=>`<td class="inp">${fld('df'+t,'')}</td>`).join('')}</tr></table>`
+    + pvTable('A') + pvTable('B');
   document.querySelectorAll('#cf3 .pre').forEach(p=>p.remove()); document.querySelectorAll('#cf3 input').forEach(i=>i.classList.add('nopre'));
   bindInputs();
 }
@@ -398,6 +400,7 @@ function totals(s){ const fit = num(D.a['fit'+s]), y1 = num(D.a['y1'+s]), rent =
 // NPV of costs = year 0 + the five present values the student typed
 function npvOf(s){ let v = totals(s)[0]; for (let i=1;i<=5;i++) v += num(D.a['pv'+s+i]); return Math.round(v); }
 function live(){
+  for (let i=1;i<=5;i++) document.querySelectorAll(`[data-dfv="${i}"]`).forEach(c=>{ const d = num(D.a['df'+i]); c.textContent = isFinite(d) ? String(D.a['df'+i]).trim() : '–'; });
   ['A','B'].forEach(s=>{ const t = totals(s);
     document.querySelectorAll(`[data-area="${s}"]`).forEach(c=>{ c.textContent = C && C[s] ? C[s].area + ' m²' : ''; });
     document.querySelectorAll(`[data-rent="${s}"]`).forEach(c=>{ c.textContent = gbp(num(D.a['rent'+s])); });
