@@ -245,7 +245,7 @@ html.locked #lockScreen{display:flex;min-height:100vh;align-items:center;justify
     <div class="formula">discount factor (year t) = 1 ÷ (1 + 0.035)<sup>t</sup><br>present value = cost × discount factor<br>NPV of costs = year 0 + sum of present values</div>
     <div class="cf" id="cf3"></div>
     <div class="inrow head" style="margin-top:12px"><span></span><span>A · Warehouse</span><span>B · Corner building</span></div>
-    <div class="inrow"><span class="lbl">NPV of costs<small>add up the present value row above (year 0 + years 1–5), to the nearest pound</small></span><div><div class="fld"><span class="pre">£</span><input data-k="npvA" inputmode="text" autocomplete="off"><span class="mk"></span></div></div><div><div class="fld"><span class="pre">£</span><input data-k="npvB" inputmode="text" autocomplete="off"><span class="mk"></span></div></div></div>
+    <div class="inrow"><span class="lbl">NPV of costs<small>add the present value row: year 0 + years 1–5, to the nearest pound</small></span><div><div class="fld"><span class="pre">£</span><input data-k="npvA" inputmode="text" autocomplete="off"><span class="mk"></span></div></div><div><div class="fld"><span class="pre">£</span><input data-k="npvB" inputmode="text" autocomplete="off"><span class="mk"></span></div></div></div>
     <button type="button" class="btn pri" data-check="3" style="margin-top:10px">Check step 3</button> <span class="hint" id="c3"></span>
     <p class="hint">When step 3 is all correct (or after three checks), the comparison of costs and benefits appears below.</p>
     <div id="after3" hidden>
@@ -379,8 +379,8 @@ function tables(){
     <tr><td>Total cost · A<br><small class="hint">rent + service charge; year 0 = fit-out</small></td>${[0,1,2,3,4,5].map(t=>`<td class="n" data-tot="A${t}"></td>`).join('')}</tr>
     <tr><td>Total cost · B</td>${[0,1,2,3,4,5].map(t=>`<td class="n" data-tot="B${t}"></td>`).join('')}</tr>
     <tr><td>Discount factor<br><small class="hint">4 decimal places</small></td><td class="n muted">not discounted</td>${[1,2,3,4,5].map(t=>`<td class="inp">${fld('df'+t,'')}</td>`).join('')}</tr>
-    <tr class="tot"><td>Present value · A</td>${[0,1,2,3,4,5].map(t=>`<td class="n" data-pv="A${t}"></td>`).join('')}</tr>
-    <tr><td>Present value · B</td>${[0,1,2,3,4,5].map(t=>`<td class="n" data-pv="B${t}"></td>`).join('')}</tr></table>`;
+    <tr class="tot"><td>Present value · A<br><small class="hint">total cost × discount factor</small></td>${[0,1,2,3,4,5].map(t=> t ? `<td class="inp">${fld('pvA'+t)}</td>` : `<td class="n" data-pv="A0"></td>`).join('')}</tr>
+    <tr><td>Present value · B</td>${[0,1,2,3,4,5].map(t=> t ? `<td class="inp">${fld('pvB'+t)}</td>` : `<td class="n" data-pv="B0"></td>`).join('')}</tr></table>`;
   document.querySelectorAll('#cf3 .pre').forEach(p=>p.remove()); document.querySelectorAll('#cf3 input').forEach(i=>i.classList.add('nopre'));
   bindInputs();
 }
@@ -402,22 +402,25 @@ function live(){
     document.querySelectorAll(`[data-sc="${s}"]`).forEach(c=>{ c.textContent = gbp(num(D.a['sc'+s])); });
     t.forEach((v,i)=>{ document.querySelectorAll(`[data-tot="${s}${i}"]`).forEach(c=>{ c.textContent = gbp(v); }); });
     document.querySelectorAll(`[data-pv="${s}0"]`).forEach(c=>{ c.textContent = gbp(t[0]); });
-    for (let i=1;i<=5;i++){ const c = document.querySelector(`[data-pv="${s}${i}"]`); const d = num(D.a['df'+i]); if (c) c.textContent = isFinite(d) ? gbp(t[i]*d) : '–'; } });
+  });
   progress();
 }
 
 /* ---------- checks ---------- */
-const STEPKEYS = {1:['rentA','rentB','scA','scB'], 2:['fitA','fitB','y1A','y1B'], 3:['df1','df2','df3','df4','df5','npvA','npvB']};
-function expOf(k){ if (k.startsWith('df')) return df(+k.slice(2)); const s = k.slice(-1), E = expected(C[s]);
+const STEPKEYS = {1:['rentA','rentB','scA','scB'], 2:['fitA','fitB','y1A','y1B'], 3:['df1','df2','df3','df4','df5','pvA1','pvA2','pvA3','pvA4','pvA5','pvB1','pvB2','pvB3','pvB4','pvB5','npvA','npvB']};
+function expOf(k){ if (k.startsWith('df')) return df(+k.slice(2)); if (k.startsWith('pv')) { const i = +k[3]; return expected(C[k[2]]).tot[i]*df(i); } const s = k.slice(-1), E = expected(C[s]);
   if (k.startsWith('rent')) return E.rent; if (k.startsWith('sc')) return E.sc;
   if (k.startsWith('fit')) return E.fit; if (k.startsWith('y1')) return E.y1rent; if (k.startsWith('npv')) return E.npv;
   if (k.startsWith('df')) return df(+k.slice(2)); }
 function isRight(k){ const v = num(D.a[k]); if (k.startsWith('df')) return closeDF(v, expOf(k));
   if (k.startsWith('y1')) { const s = k.slice(-1), r = num(D.a['rent'+s]); return close(v, expOf(k)) || (isFinite(r) && close(v, r*(12-C[s].free)/12)); }
-  if (k.startsWith('npv')) { const s = k.slice(-1), t = totals(s); let own = t[0]; for (let i=1;i<=5;i++) own += t[i]*df(i); return close(v, expOf(k)) || close(v, own); }
+  // follow-through: a present value is right if it uses the student's own total cost and discount factor
+  if (k.startsWith('pv')) { const s = k[2], i = +k[3], tc = totals(s)[i], d = num(D.a['df'+i]); return close(v, expOf(k)) || close(v, tc*df(i)) || (isFinite(d) && close(v, tc*d)); }
+  if (k.startsWith('npv')) { const s = k.slice(-1), t = totals(s); let own = t[0], typed = t[0]; for (let i=1;i<=5;i++) { own += t[i]*df(i); typed += num(D.a['pv'+s+i]); }
+    return close(v, expOf(k)) || close(v, own) || close(v, typed); }
   return close(v, expOf(k)); }
 const HINT = {rent:'Area in m² × rent per m².', sc:'Area in m² × service charge per m².',
-  fit:'Add CAT A, CAT B, IT and furniture.', y1:'Rent per year × (12 − rent-free months) ÷ 12.', df:'1 ÷ 1.035 to the power of the year.', npv:'Year 0 + the five present values.'};
+  fit:'Add CAT A, CAT B, IT and furniture.', y1:'Rent per year × (12 − rent-free months) ÷ 12.', df:'1 ÷ 1.035 to the power of the year.', pv:'Total cost of that year × its discount factor.', npv:'Year 0 + the five present values.'};
 function check(step){
   let ok = 0; const ks = STEPKEYS[step];
   ks.forEach(k=>{ const el = document.querySelector(`input[data-k="${k}"]`), f = el.closest('.fld'), right = isRight(k);
@@ -451,7 +454,7 @@ $('#rate').addEventListener('input', sens);
 const STEPS = [
   {t:'Area and yearly costs', d:'Work out the rent and service charge per year for each option.'},
   {t:'Five-year cashflow', d:'Add up the year-0 fit-out and work out the year-1 rent after the rent-free period. The totals fill in by themselves.'},
-  {t:'Discount and NPV', d:'Work out the five discount factors at 3.5%, then the NPV of costs for each option. Then look at the benefits and the discount rate.'},
+  {t:'Discount and NPV', d:'Work out the five discount factors at 3.5%, the present value of each year, then the NPV of costs for each option. Then look at the benefits and the discount rate.'},
   {t:'Weigh the benefits', d:'Score the benefits that have no price: set a weight for each criterion (adding up to 100%) and score both options from 1 to 5.'},
   {t:'Recommend and submit', d:'Put the net cost and the weighted score together, choose an option and explain it.'}
 ];
