@@ -271,7 +271,7 @@ html.locked #lockScreen{display:flex;min-height:100vh;align-items:center;justify
     <div class="inrow head" style="margin-top:12px"><span></span><span>A · Warehouse</span><span>B · Corner building</span></div>
     <div class="inrow"><span class="lbl">NPV of costs<small>year 0 + years 1–5 of the present value row, added up for you</small></span><div class="area-v" data-npv="A">–</div><div class="area-v" data-npv="B">–</div></div>
     <button type="button" class="btn pri" data-check="3" style="margin-top:10px">Check step 3</button> <span class="hint" id="c3"></span>
-    <p class="hint">When step 3 is all correct (or after three checks), the comparison of costs and benefits appears below.</p>
+    <p class="hint">When step 3 is at least 80% correct (or after three checks), the comparison of costs and benefits appears below.</p>
     <div id="after3" hidden>
       <h3 style="margin-top:16px">Costs against benefits</h3>
       <p class="hint">Each option also brings a benefit Brightwater can put a number on (see the case). Its present value uses the same discount factors.</p>
@@ -464,12 +464,13 @@ function check(step){
   D.checked = D.checked || {}; D.checked[step] = ok; save();
   $('#c'+step).textContent = ok === ks.length ? 'All correct.' : `${ok} of ${ks.length} correct. Hover over a ✗ for a hint, fix it and check again.`;
   D.tries = D.tries || {}; D.tries[step] = (D.tries[step]||0) + 1; save();
-  if (step === 3) { if (ok === ks.length || D.tries[3] >= 3) after3(); else $('#after3').hidden = true; sumUI(); }
+  if (step === 3) { if (ok >= PASS3 * ks.length || D.tries[3] >= 3) after3(); else $('#after3').hidden = true; sumUI(); }
   progress();
 }
 document.querySelectorAll('[data-check]').forEach(b=>b.addEventListener('click', ()=>check(+b.dataset.check)));
 
 /* ---------- step 3 results and sensitivity ---------- */
+const PASS3 = 0.8;   // the comparison opens at 80% correct in step 3 (or after three checks)
 function after3(){
   $('#after3').hidden = false;
   const EA = expected(C.A), EB = expected(C.B);
@@ -534,7 +535,7 @@ function render(){
   const s = STEPS[D.step-1];
   $('#stepinfo').innerHTML = `<div><b>Step ${D.step} · ${s.t}.</b> ${s.d}</div><div class="nav">${D.step>1?'<button type="button" class="btn" data-go="-1">‹ Back</button>':''}${D.step<5?`<button type="button" class="btn pri" data-go="1">Next: ${STEPS[D.step].t} ›</button>`:''}</div>`;
   document.querySelectorAll('section[data-step]').forEach(x=>x.hidden = +x.dataset.step !== D.step);
-  if (D.step === 3 && D.checked && (D.checked[3] === STEPKEYS[3].length || (D.tries||{})[3] >= 3)) after3();
+  if (D.step === 3 && D.checked && (D.checked[3] >= PASS3 * STEPKEYS[3].length || (D.tries||{})[3] >= 3)) after3();
   $('#case').open = D.step <= 2; $('#primer').open = D.step === 1; wLive();
   live(); subCheck();
 }
